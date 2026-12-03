@@ -1,31 +1,58 @@
 name: ci
+
+# Quick check on Linux x64, plus the whole platform check on Linux arm64 (no self-hosted arm64 machine exists). The wider checks
+# (Windows and macOS, packing and the NativeAOT smoke app) run on self-hosted test machines and report as commit statuses (`matrix/*`).
+#
+# Pushes to main and to ci-check/** (where a release commit is checked before it is tagged), and every pull request.
 on:
   push:
+    branches: [main, 'ci-check/**']
   pull_request:
+
 permissions:
   contents: read
+
 env:
   DOTNET_CLI_TELEMETRY_OPTOUT: '1'
   DOTNET_NOLOGO: '1'
+
 jobs:
-  build:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { os: ubuntu-latest, rid: linux-x64 }
-          - { os: ubuntu-24.04-arm, rid: linux-arm64 }
-          - { os: macos-latest, rid: osx-arm64 }
-          - { os: windows-latest, rid: win-x64 }
-    runs-on: ${{ matrix.os }}
-    defaults:
-      run:
-        shell: bash
+  quick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Build output directory
+      # Build output goes outside the checkout, as it does locally; the runner context is only available inside steps.
+      - name: Artifacts directory
+        shell: bash
+        run: echo "ONESPEECH_ARTIFACTS=$RUNNER_TEMP/artifacts" >> "$GITHUB_ENV"
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          global-json-file: global.json
+      - name: Restore
+        run: dotnet restore OneSpeech.slnx
+      - name: Build
+        run: dotnet build OneSpeech.slnx -c Release --no-restore
+      - name: Test contracts, evaluation, media and command line
+        # Tests that need worker-only models or data skip themselves when their environment variable is unset.
+        run: |
+          dotnet test tests/OneSpeech.Tests -c Release --no-build
+          dotnet test eval/OneSpeech.Eval.Tests -c Release --no-build
+          dotnet test tests/OneSpeech.Media.Tests -c Release --no-build
+          dotnet test tests/OneSpeech.Cli.Tests -c Release --no-build
+
+  linux-arm64:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Build output goes outside the checkout, as it does locally; the runner context is only available inside steps.
+      - name: Artifacts directory
+        shell: bash
         run: echo "ONESPEECH_ARTIFACTS=$RUNNER_TEMP/artifacts" >> "$GITHUB_ENV"
       - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         with:
@@ -49,6 +76,6 @@ jobs:
             dotnet pack "src/$project" -c Release --no-build -o "$RUNNER_TEMP/packages"
           done
       - name: Publish NativeAOT smoke
-        run: dotnet publish tests/AotSmoke -c Release -r ${{ matrix.rid }} -o "$RUNNER_TEMP/smoke" -warnaserror
+        run: dotnet publish tests/AotSmoke -c Release -r linux-arm64 -o "$RUNNER_TEMP/smoke" -warnaserror
       - name: Run NativeAOT smoke
         run: '"$RUNNER_TEMP/smoke/AotSmoke"'

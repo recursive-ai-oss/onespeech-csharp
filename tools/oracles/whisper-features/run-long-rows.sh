@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Long-form rows, one recording per queue job; finished recordings are skipped. The native side stores each recognized chunk,
+# Long-form rows, one recording per bounded process; finished recordings are skipped. The native side stores each recognized chunk,
 # so a job stopped at its time limit is simply resubmitted and continues.
 # run-long-rows.sh <ours|reference> <integration.dll> <manifest.jsonl> <ids> <pcm-dir> <output> <python> <oracle-weights> <threads> <model-dir> <zero|default>
 set -euo pipefail
@@ -17,7 +17,7 @@ while IFS= read -r id; do
       command=("$PYTHON" tools/oracles/whisper-features/transcribe.py turbo "$INPUT" "$IDS" "$OUTPUT" --weights "$WEIGHTS" --begin "$index" --count 1 "${flags[@]}" --threads "$THREADS")
     fi
     set +e
-    wq run --class heavy --max 30m --cores "$THREADS" --label "onespeech long-form $SIDE $id" -- env PATH="$HOME/dotnet10:$PATH" DOTNET_ROOT="$HOME/dotnet10" DOTNET_CLI_TELEMETRY_OPTOUT=1 TMPDIR="${TMPDIR:-$HOME}" OMP_NUM_THREADS="$THREADS" MKL_NUM_THREADS="$THREADS" OPENBLAS_NUM_THREADS="$THREADS" NUMBA_NUM_THREADS="$THREADS" DOTNET_PROCESSOR_COUNT="$THREADS" "${command[@]}" >> "$OUTPUT/logs/$id.log" 2>&1
+    timeout 30m env DOTNET_CLI_TELEMETRY_OPTOUT=1 TMPDIR="${TMPDIR:-$HOME}" OMP_NUM_THREADS="$THREADS" MKL_NUM_THREADS="$THREADS" OPENBLAS_NUM_THREADS="$THREADS" NUMBA_NUM_THREADS="$THREADS" DOTNET_PROCESSOR_COUNT="$THREADS" "${command[@]}" >> "$OUTPUT/logs/$id.log" 2>&1
     code=$?
     set -e
     echo "$SIDE $id attempt $attempt exit $code"

@@ -66,20 +66,20 @@ Oracle environments are separate `uv` projects with lockfiles and CPU torch. `ru
 The OpenAI driver calls `whisper.load_model("tiny", download_root=...)` when `--model tiny` is specified without `--checkpoint`. The released checkpoint is downloaded and verified by that public API; the driver records its SHA-256. An explicit `--checkpoint` can instead select an already downloaded release artifact. Use the HF tiny revision below for Transformers; do not substitute tiny.en.
 
 ```sh
-wq run --class heavy --max 30m --cores 8 --label "onespeech reference tiny shard" -- \
+timeout 30m \
   "$ORACLES/openai-whisper/bin/python" eval/drivers/run.py --oracle openai-whisper \
   --manifest manifest.jsonl --audio-root "$DATA/librispeech" --output tiny-0000.jsonl --model tiny --revision released-20250625 \
   --cache "$MODELS" --start 0 --end 100 --threads 8
-wq run --class heavy --max 30m --cores 8 --label "onespeech reference transformers shard" -- \
+timeout 30m \
   "$ORACLES/transformers/bin/python" eval/drivers/run.py --oracle transformers \
   --manifest manifest.jsonl --audio-root "$DATA/librispeech" --output hf-0000.jsonl --model openai/whisper-tiny \
   --revision 169d4a4341b33bc18d8881c4b69c2e104e1cc0af --cache "$MODELS" --start 0 --end 100 --threads 8
 dotnet run --project eval/OneSpeech.Eval -- score --ref refs.jsonl --hyp tiny.jsonl --hyp2 hf.jsonl --normalizer en --resamples 1000 --seed 1729 --out scores.json
 ```
 
-Repeat disjoint ranges through 2620 for the complete test-clean set; concatenate records (headers are ignored by the scorer). Choose smaller shards if needed to remain under the job bound. Each output header records versions, settings, range and manifest hash; completed utterances are flushed and fsynced. Resume checks the exact header and IDs. A truncated final JSON line fails rather than silently skipping it: remove only that incomplete line before resuming. Keep all shard headers with the row. The faster-whisper variant uses `--oracle faster-whisper` and a pinned compatible publisher checkpoint, never assumes HF safetensors are CTranslate2 weights. Fetch scripts do not download models.
+Repeat disjoint ranges through 2620 for the complete test-clean set; concatenate records (headers are ignored by the scorer). Choose smaller shards if needed to keep each run short (each `timeout` above bounds one shard at 30 minutes). Each output header records versions, settings, range and manifest hash; completed utterances are flushed and fsynced. Resume checks the exact header and IDs. A truncated final JSON line fails rather than silently skipping it: remove only that incomplete line before resuming. Keep all shard headers with the row. The faster-whisper variant uses `--oracle faster-whisper` and a pinned compatible publisher checkpoint, never assumes HF safetensors are CTranslate2 weights. Fetch scripts do not download models.
 
-Output JSON includes per-utterance WER/CER counts, timing summaries, corpus counts, bootstrap bounds and verdict; rates are fractions, console output is percent. Keep model weight hashes, dataset hashes, oracle locks, machine CPU/ISA/core count, load, thread count, SDK/runtime and full command/job IDs with measured rows. These tools alone do not constitute a measured quality claim.
+Output JSON includes per-utterance WER/CER counts, timing summaries, corpus counts, bootstrap bounds and verdict; rates are fractions, console output is percent. Keep model weight hashes, dataset hashes, oracle locks, machine CPU/ISA/core count, load, thread count, SDK/runtime and the full commands with measured rows. These tools alone do not constitute a measured quality claim.
 
 ### Fixed targeted slice
 
@@ -145,4 +145,4 @@ Channel calibration uses ten correlated layout proxies from AMI dev headset 0/1:
 
 The excerpt command uses the real diarizer but a **generated word-timing fixture**, because ASR integration is separate. It saves a ≤300-second derived WAV in the dataset cache and emits a Transcript JSON plus an explicit fixture summary, including assigned/unassigned counts and JSON timing quantization. It is not an ASR hypothesis, WER or word-alignment evaluation. See [diarization](diarization.md) for measured floors and limitations.
 
-`tools/oracles/speaker-modelscope/diarize.py` probes the released ModelScope public pipeline using only the approved English checkpoint already present locally, on CPU, with network disabled. It never opens installed implementation files or prints dependency exception frames. A registry failure or need for unchecked auxiliary models is reported as unavailable, not as a scored reference. The existing locked oracle environment supplies dependencies; no repository recipe is executed.
+`tools/oracles/speaker-modelscope/diarize.py` probes the released ModelScope public pipeline using only the licence-checked English checkpoint already present locally, on CPU, with network disabled. It never opens installed implementation files or prints dependency exception frames. A registry failure or need for unchecked auxiliary models is reported as unavailable, not as a scored reference. The existing locked oracle environment supplies dependencies; no repository recipe is executed.

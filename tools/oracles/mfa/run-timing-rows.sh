@@ -12,6 +12,6 @@ for split in ${SPLITS:-test-clean test-other}; do
     else
       command=(dotnet "$FLOOR" native "$METHOD" "$STATE/$split" "$MODELS" "$begin" "$BATCH")
     fi
-    wq run --class heavy --max 30m --cores "$CORES" --label "onespeech timing $METHOD $split $begin" -- env PATH="$HOME/dotnet10:$PATH" DOTNET_ROOT="$HOME/dotnet10" DOTNET_CLI_TELEMETRY_OPTOUT=1 ONESPEECH_MODEL_CACHE="$CACHE" TMPDIR="${TMPDIR:-$HOME}" DOTNET_PROCESSOR_COUNT="$CORES" "${command[@]}" || echo "shard $METHOD $split $begin exit $? (resubmit to continue)"
+    timeout 30m env DOTNET_CLI_TELEMETRY_OPTOUT=1 ONESPEECH_MODEL_CACHE="$CACHE" TMPDIR="${TMPDIR:-$HOME}" DOTNET_PROCESSOR_COUNT="$CORES" "${command[@]}" || echo "shard $METHOD $split $begin exit $? (resubmit to continue)"
   done
 done

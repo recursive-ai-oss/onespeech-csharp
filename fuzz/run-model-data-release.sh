@@ -12,11 +12,11 @@ for target in whisper-tokenizer qwen-tokenizer whisper-config qwen-config proven
     echo "$target: retained completed run"; continue
   fi
   [[ ! -f "$log" ]] || { echo "Inspect previous $target log before retrying" >&2; exit 1; }
-  if wq run --class heavy --max 15m --cores 4 --label "onespeech release fuzz $target" -- env ONESPEECH_FUZZ_MODEL_DATA="$target" bash fuzz/run-moonshine-smoke.sh "$work/fuzz/$target" 600 > "$log" 2>&1; then
+  if timeout 15m env ONESPEECH_FUZZ_MODEL_DATA="$target" bash fuzz/run-moonshine-smoke.sh "$work/fuzz/$target" 600 > "$log" 2>&1; then
     if ! awk '/^Done [0-9]+ runs in [0-9]+ second/ && $5 >= 600 { complete=1 } END { exit !complete }' "$log"; then echo 1 > "$status"; exit 1; fi
     echo 0 > "$status"
   else
     code=$?; echo "$code" > "$status"; echo "$target failed; inspect $log" >&2; exit "$code"
   fi
-  echo "$target: complete"; grep -E 'DONE|stat::|wq: job' "$log" | tail -n 10
+  echo "$target: complete"; grep -E 'DONE|stat::' "$log" | tail -n 10
 done

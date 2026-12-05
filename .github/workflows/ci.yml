@@ -36,7 +36,7 @@ jobs:
       - name: Build
         run: dotnet build OneSpeech.slnx -c Release --no-restore
       - name: Test contracts, evaluation, media and command line
-        # Tests that need worker-only models or data skip themselves when their environment variable is unset.
+        # Tests that need large models or evaluation data skip themselves when their environment variable is unset.
         run: |
           dotnet test tests/OneSpeech.Tests -c Release --no-build
           dotnet test eval/OneSpeech.Eval.Tests -c Release --no-build
@@ -62,7 +62,7 @@ jobs:
       - name: Build
         run: dotnet build OneSpeech.slnx -c Release --no-restore
       - name: Test contracts, evaluation, media and command line
-        # Tests that need worker-only models or data skip themselves when their environment variable is unset.
+        # Tests that need large models or evaluation data skip themselves when their environment variable is unset.
         run: |
           dotnet test tests/OneSpeech.Tests -c Release --no-build
           dotnet test eval/OneSpeech.Eval.Tests -c Release --no-build

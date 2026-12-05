@@ -1,4 +1,4 @@
-"""Released ModelScope public-pipeline probe, restricted to an approved local checkpoint."""
+"""Released ModelScope public-pipeline probe, restricted to a licence-checked local checkpoint."""
 import contextlib
 import importlib.metadata
 import io

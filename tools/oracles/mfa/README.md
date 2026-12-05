@@ -30,7 +30,7 @@ NumPy 2.5.4, openai-whisper 20250625, CPU Torch 2.15.0).
 ```sh
 "$PYTHON" tools/oracles/mfa/prepare.py "$LIBRISPEECH/LibriSpeech" "$STATE"
 for split in test-clean test-other; do
-  wq run --class heavy --max 30m --cores 4 --label "onespeech MFA $split" -- \
+  timeout 30m \
     "$PYTHON" tools/oracles/mfa/run.py "$MFA_ENV" "$MFA_ASSETS" "$STATE/$split"
 done
 dotnet build tools/OneSpeech.TimingFloor -m:4
@@ -46,7 +46,7 @@ for split in test-clean test-other; do
 done
 ```
 
-Run CPU batches through the queue. Native/oracle batches resume per atomic
+Each batch runs as its own bounded process (`timeout`). Native/oracle batches resume per atomic
 utterance file; MFA uses its documented temporary directory and output files.
 The native cache alias points to the existing verified omniASR model files;
 ModelStore still verifies the published and converted hashes. No weights are
@@ -57,7 +57,7 @@ Both Whisper runs are fp32 greedy, temperature 0, English transcription,
 default rejection thresholds and word timestamps enabled. Native Whisper uses
 four graph threads; the public Speech.Align loader uses its one-thread default.
 The oracle runner accepts an optional fourth argument selecting a single split,
-so disjoint split runs can be queued independently. No speed claim is made.
+so disjoint split runs can run independently, on one machine or several. No speed claim is made.
 
 ## Scoring
 

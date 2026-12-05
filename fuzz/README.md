@@ -29,9 +29,9 @@ synthetic metadata record; no gated checkpoint or derived weight bytes are used.
 All runners accept a duration up to 600 seconds (the SentencePiece runner takes
 its duration as the third argument, after the vocabulary path). Run
 `bash fuzz/run-release.sh /absolute/scratch /absolute/pinned/vocabulary.model`
-from the repository root with .NET 10 and `wq` on PATH. Supply additional target
-names to select a subset. Every target gets its own 15-minute, four-core queue
-job and 600 seconds of mutation. Logs, exit codes, corpora and findings remain
+from the repository root with .NET 10 on PATH. Supply additional target
+names to select a subset. Targets run one after another, each as its own process
+bounded by `timeout 15m`, with 600 seconds of mutation. Logs, exit codes, corpora and findings remain
 under the supplied scratch directory. A completed clean log is skipped on resume;
 a failed or interrupted log must be inspected before retrying.
 

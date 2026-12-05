@@ -10,7 +10,7 @@ for chunk in ${CHUNKS:-80 560}; do
       success=0
       for attempt in 1 2 3; do
         set +e
-        wq run --class heavy --cores 4 --max 25m --label "onespeech Nemotron native $split $chunk $offset" -- dotnet "$TOOL" nemotron-asr-live-batch "$MODEL" "$CORPUS/test-$split" "$OUTPUT/ours-$split-live-$chunk" "$chunk" "$offset" "$count" $PUSH
+        timeout 25m dotnet "$TOOL" nemotron-asr-live-batch "$MODEL" "$CORPUS/test-$split" "$OUTPUT/ours-$split-live-$chunk" "$chunk" "$offset" "$count" $PUSH
         code=$?
         set -e
         if ((code==0)); then success=1; break; fi

@@ -4,7 +4,7 @@
 # Prints the score line and the number of utterances whose raw texts differ.
 set -euo pipefail
 EVAL=$1 IDS=$2 MAP=$3 OURS=$4 REFERENCE=$5 OUT=$6
-export PATH="$HOME/dotnet10:$PATH" DOTNET_ROOT="$HOME/dotnet10" DOTNET_CLI_TELEMETRY_OPTOUT=1
+export DOTNET_CLI_TELEMETRY_OPTOUT=1
 dotnet "$EVAL" collect --ids "$IDS" --map "$MAP" --out "$OUT.truth.jsonl" > /dev/null
 dotnet "$EVAL" collect --ids "$IDS" --dir "$OURS" --out "$OUT.ours.jsonl" > /dev/null
 dotnet "$EVAL" collect --ids "$IDS" --dir "$REFERENCE" --out "$OUT.reference.jsonl" > /dev/null

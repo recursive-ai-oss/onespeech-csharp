@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# Resumable CPU reference shards. Each queue reservation is bounded independently.
+# Resumable CPU reference shards. Each shard is bounded independently by timeout.
 # Arguments: python publisher-model corpus-root output-root begin count
 PYTHON=$1 MODEL=$2 CORPUS=$3 OUTPUT=$4 BEGIN=$5 COUNT=$6
 DRIVER=$(cd "$(dirname "$0")" && pwd)/nemotron_batch.py
@@ -11,7 +11,7 @@ for chunk in 80 560; do
       success=0
       for attempt in 1 2 3; do
         set +e
-        wq run --class heavy --cores 2 --max 25m --label "onespeech Nemotron reference $split $chunk $offset" -- "$PYTHON" "$DRIVER" "$MODEL" "$CORPUS/test-$split" "$OUTPUT/hf-$split-$chunk" "$chunk" "$offset" "$count"
+        timeout 25m "$PYTHON" "$DRIVER" "$MODEL" "$CORPUS/test-$split" "$OUTPUT/hf-$split-$chunk" "$chunk" "$offset" "$count"
         code=$?
         set -e
         if ((code==0)); then success=1; break; fi

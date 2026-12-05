@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Indicative comparisons only, run inside the CPU queue; not a publishable benchmark.
+# Indicative comparisons only, run on a shared machine; not a publishable benchmark.
 set -euo pipefail
 : "${ONESPEECH_INT8_STATE:?Set the evaluation output directory}"
 : "${ONESPEECH_MODELS:?Set the shared model directory}"

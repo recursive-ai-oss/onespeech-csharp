@@ -12,6 +12,6 @@ import soundfile as sf
 w, r = sf.read('$data/prepared/$m.wav', dtype='float32', always_2d=True)
 sf.write('$out/$m-0-600.wav', w[:600 * r], r, subtype='PCM_16')
 "
-  wq run --class heavy --cores 8 --max 30m --label "onespeech u41 dev-only reference probe $m" -- bash -c \
+  timeout 30m bash -c \
     "ulimit -c 0; OMP_NUM_THREADS=8 '$py' '$repo/tools/oracles/pyannote/pipeline_probe.py' '$snapshot' '$out/$m-0-600.wav' '$out/out-$m' > '$out/$m.log' 2>&1"
 done

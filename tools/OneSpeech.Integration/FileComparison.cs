@@ -122,7 +122,7 @@ internal static class FileComparison
         return OneSpeech.Diarization.TranscriptDiarization.Merge(transcript, turns.Select(t => new OneSpeech.Diarization.ActiveTurn { Turn = t }), CancellationToken.None);
     }
     // Recognition stage of Speech.Transcribe (same VAD chunking and recognizer), without timing and diarization, which never change the text.
-    // Each recognized chunk is stored, so a queue job killed part-way resumes at the next chunk and yields the identical document.
+    // Each recognized chunk is stored, so a run killed part-way resumes at the next chunk and yields the identical document.
     internal static int LongText(string manifest, string output, string modelDirectory, string mode, int threads, int begin, int count)
     {
         Directory.CreateDirectory(output);

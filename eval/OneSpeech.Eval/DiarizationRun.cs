@@ -13,7 +13,7 @@ using OneSpeech.Vad;
 
 namespace OneSpeech.Evaluation;
 
-// Worker-only evaluation. Replay caches live only in RAM and are discarded at meeting boundaries.
+// Evaluation tooling only. Replay caches live only in RAM and are discarded at meeting boundaries.
 internal static class DiarizationRun
 {
     internal const string GraphHash = "f333a00d5d66b9bf3d7e7abf35f36ff4a01e6e8a0df235b89a125e9fbe3cc15c";

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Each target is an independent bounded queue job; a completed clean log is reusable.
+# Each target is an independent bounded process; a completed clean log is reusable.
 set -euo pipefail
 work=${1:?absolute scratch directory required}
 seed=${2:?pinned SentencePiece vocabulary required}
@@ -31,7 +31,7 @@ for target in "${targets[@]}"; do
   fi
   # Do not overwrite a crash or an interrupted run: its log and corpus are evidence.
   [[ ! -f "$log" ]] || { echo "Inspect previous $target log before retrying" >&2; exit 1; }
-  if wq run --class heavy --max 15m --cores 4 --label "onespeech release fuzz $target" -- "${command[@]}" > "$log" 2>&1; then
+  if timeout 15m "${command[@]}" > "$log" 2>&1; then
     if ! awk '/^Done [0-9]+ runs in [0-9]+ second/ && $5 >= 600 { complete=1 } END { exit !complete }' "$log"; then
       echo 1 > "$status"
       echo "$target: incomplete mutation budget; inspect $log" >&2
@@ -45,5 +45,5 @@ for target in "${targets[@]}"; do
     exit "$result"
   fi
   echo "$target: complete"
-  grep -E 'DONE|stat::|wq: job' "$log" | tail -10
+  grep -E 'DONE|stat::' "$log" | tail -10
 done

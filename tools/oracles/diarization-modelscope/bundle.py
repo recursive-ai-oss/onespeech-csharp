@@ -38,7 +38,7 @@ def main():
     camp = work / "camp"
     camp.mkdir(exist_ok=True)
     shutil.copyfile(cache / "speakers/camp-zh/campplus_cn_common.bin", camp / "campplus_cn_common.bin")
-    # Use the publisher's pinned model configuration, fetched separately alongside the approved weight.
+    # Use the publisher's pinned model configuration, fetched separately alongside the licence-checked weight.
     shutil.copyfile(root / "camp-zh-configuration.json", camp / "configuration.json")
     config_file = work / "bundle/configuration.json"
     config = json.loads(config_file.read_text())

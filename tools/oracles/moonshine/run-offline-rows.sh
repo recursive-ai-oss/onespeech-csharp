@@ -22,7 +22,7 @@ for split in test-clean test-other; do
         command=("$PYTHON" tools/oracles/moonshine/batch.py "$MODEL" "$CORPUS/$split" "$OUTPUT/$split/$side" --begin "$begin" --count "$count")
       fi
       # A timeout preserves completed files. Another invocation resumes the same shard.
-      wq run --class heavy --cores 4 --max 25m --label "onespeech offline Moonshine $split $side $begin" -- "${command[@]}" >> "$log" 2>&1
+      timeout 25m "${command[@]}" >> "$log" 2>&1
       touch "$log.done"
       echo "$split $side $begin: complete"
     done

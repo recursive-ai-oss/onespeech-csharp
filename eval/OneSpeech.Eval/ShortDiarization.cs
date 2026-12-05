@@ -7,7 +7,7 @@ using OneSpeech.Vad;
 
 namespace OneSpeech.Evaluation;
 
-// Deterministic, worker-only short recording preparation and scoring. No embeddings are persisted.
+// Deterministic short recording preparation and scoring. No embeddings are persisted.
 internal static class ShortDiarization
 {
     private static readonly CancellationToken Token = CancellationToken.None;

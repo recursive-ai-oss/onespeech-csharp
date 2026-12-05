@@ -11,7 +11,7 @@ name="$model-${split#test-}"
 if [[ "$model" = small && "$split" = test-clean ]]; then words=(--words); fi
 total=$(wc -l < "$state/eval-inputs/$split.ids")
 for ((begin=0;begin<total;begin+=20)); do
-  wq run --class heavy --max 30m --cores 8 --label "onespeech u1 reference $name $begin" -- \
+  timeout 30m \
     "$python" tools/oracles/whisper-features/transcribe.py "$model" "$state/eval-inputs/$split" "$state/eval-inputs/$split.ids" "$state/$name/reference" \
     --weights "$weights" --begin "$begin" --count 20 "${words[@]}"
 done

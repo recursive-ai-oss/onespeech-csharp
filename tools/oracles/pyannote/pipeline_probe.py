@@ -42,7 +42,7 @@ def main():
     torch.set_num_threads(4)
     wav, rate = sf.read(audio, dtype="float32", always_2d=True)
     pipeline = Pipeline.from_pretrained(snapshot)
-    pipeline.to(torch.device(os.environ.get("ONESPEECH_ORACLE_DEVICE", "cpu")))  # "cuda" only in the approved GPU reference run
+    pipeline.to(torch.device(os.environ.get("ONESPEECH_ORACLE_DEVICE", "cpu")))  # "cuda" only for the GPU reference run
     seen = []
 
     def hook(name, artifact, *args, **kwargs):

@@ -13,7 +13,7 @@ dotnet "$ONESPEECH_ARTIFACTS/bin/OneSpeech.Bench/release/OneSpeech.Bench.dll" \
   --filter turbo60 --threads 4 --data "$DATA" --out "$RESULTS"
 ```
 
-Filters: `turbo60`, `turbo600`, `long`, `small`, `qwen`, `live`, `diarize`, `align`, or `all`. Use one filtered process per queue-sized run. `long` uses **Whisper tiny** on a dense 3600-second file, with the same VAD, deferred alignment, diarization and merge algorithms as the larger Whisper rows. Turbo on 600 seconds is the larger-model memory sanity row. On memory-constrained arm64 hosts use `small` for offline ASR; turbo and Qwen rows can be restricted to x64 and must be labelled as such.
+Filters: `turbo60`, `turbo600`, `long`, `small`, `qwen`, `live`, `diarize`, `align`, or `all`. Use one filtered process per run, on a machine with nothing else running. `long` uses **Whisper tiny** on a dense 3600-second file, with the same VAD, deferred alignment, diarization and merge algorithms as the larger Whisper rows. Turbo on 600 seconds is the larger-model memory sanity row. On memory-constrained arm64 hosts use `small` for offline ASR; turbo and Qwen rows can be restricted to x64 and must be labelled as such.
 
 Set `ONESPEECH_MODEL_CACHE` to a verified local cache. `--pull MODEL_ID` fetches pinned publisher assets and converts locally. `--link MODEL_ID EXISTING_DIRECTORY` symlinks a complete existing directory; PullAsync still verifies it. Keep that directory alive until the row completes. Do not copy weights between machines. `tools/scripts/setup-arm64-bench.sh STATE_DIRECTORY` installs a pinned/hash-verified user-local SDK and fetches pinned minimum data on the destination. Model acquisition runs there without credentials.
 

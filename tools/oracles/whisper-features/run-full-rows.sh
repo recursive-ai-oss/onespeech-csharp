@@ -23,7 +23,7 @@ for split in test-clean test-other; do
     complete=0
     for attempt in 1 2 3; do
       set +e
-      wq run --class heavy --max 25m --cores "$THREADS" --label "onespeech release $NAME $split $SIDE $begin" -- env OMP_NUM_THREADS="$THREADS" MKL_NUM_THREADS="$THREADS" OPENBLAS_NUM_THREADS="$THREADS" NUMBA_NUM_THREADS="$THREADS" NUMEXPR_NUM_THREADS="$THREADS" DOTNET_PROCESSOR_COUNT="$THREADS" "${command[@]}" >> "$log" 2>&1
+      timeout 25m env OMP_NUM_THREADS="$THREADS" MKL_NUM_THREADS="$THREADS" OPENBLAS_NUM_THREADS="$THREADS" NUMBA_NUM_THREADS="$THREADS" NUMEXPR_NUM_THREADS="$THREADS" DOTNET_PROCESSOR_COUNT="$THREADS" "${command[@]}" >> "$log" 2>&1
       code=$?
       set -e
       if ((code==0)); then complete=1; break; fi

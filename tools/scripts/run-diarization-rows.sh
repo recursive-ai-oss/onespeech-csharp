@@ -22,7 +22,7 @@ for wav in "$data"/prepared/*.wav; do
     nemotron) command=(bash -c 'set -e; "$1" "$2" "$3" "$4" "$5"; dotnet "$6" nemotron-native "$9" "$4" "$7" "$8" "$5/$(basename "$4" .wav).json"' _ "${TRANSFORMERS_PYTHON:?}" "$repo/tools/oracles/nemotron/reference.py" "${NEMOTRON_MODEL:?}" "$wav" "$out/reference" "$CONVERT_DLL" "$out" "$data/prepared/$id.rttm" "${NEMOTRON_RUNTIME:?resolved directory containing publisher weights and runtime graphs}"); cores=4 ;;
     *) exit 2 ;;
   esac
-  wq run --class heavy --cores "$cores" --max 30m --label "onespeech diarization $kind $id" -- bash -c 'ulimit -c 0; cat /proc/loadavg; "$@"; code=$?; cat /proc/loadavg; exit "$code"' _ "${command[@]}" > "$out/$id.log" 2>&1 || { echo "$kind $id failed; see recording log"; continue; }
+  timeout 30m bash -c 'ulimit -c 0; cat /proc/loadavg; "$@"; code=$?; cat /proc/loadavg; exit "$code"' _ "${command[@]}" > "$out/$id.log" 2>&1 || { echo "$kind $id failed; see recording log"; continue; }
   if [[ "$kind" == modelscope && -f "$out/$id.reference.rttm" ]]; then mv "$out/$id.reference.rttm" "$out/$id.rttm"; fi
   if [[ -f "$out/$id.rttm" ]]; then echo "$kind $id completed"; else echo "$kind $id failed: missing RTTM"; fi
 done

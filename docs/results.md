@@ -38,7 +38,7 @@ Live finalisation latency means audio-time `Final` availability minus an edit-ma
 
 Speaker trials contain 10,000 same-speaker and 10,000 different-speaker pairs, 73 speakers and 1,460 distinct trial utterances. Extraction covered 1,490 utterances, including additional parity probes. Paired bootstrap resamples trials within same/different strata, conditional on this fixed population; minDCF uses prior 0.01, unit costs and normalization. These rows do not replace the unavailable VoxCeleb1-O evaluation. Model revisions are Moonshine `f8e9dfd8c562c257c151a907b7b7f2fe8ff8511a`, CAM++ English `032b8131a7ad812f87061955ca974c99060c5a03`, and ECAPA `0f99f2d0ebe89ac095bcc5903c4dd8f72b367286`.
 
-Environment: CPU-only x64, AMD Ryzen 9 7950X3D (16 physical / 32 logical CPUs; FMA, AVX2 and AVX-512 available), .NET SDK 10.0.403 / runtime 10.0.14, OneModel 1.2.0 and OneAudio 1.7.2. Language ID uses eight threads. Runs used a shared CPU queue; these are correctness measurements, not publishable speed rows.
+Environment: CPU-only x64, AMD Ryzen 9 7950X3D (16 physical / 32 logical CPUs; FMA, AVX2 and AVX-512 available), .NET SDK 10.0.403 / runtime 10.0.14, OneModel 1.2.0 and OneAudio 1.7.2. Language ID uses eight threads. The machine was shared with other work during these runs; these are correctness measurements, not publishable speed rows.
 
 **Coverage:** full Whisper turbo/small fp32 and int8, and full Moonshine fp32/int8 rows are complete. Each LibriSpeech comparison contains all 2,620 clean or 2,939 other utterances. Parakeet full-set, Qwen3-ASR 1.7B full-split, five-recording long-form comparisons and timing revalidation are in the additional ASR section below. Full-set diarization and Nemotron streaming are reported in their separate section below. The fixed shortest-duration Earnings-22 selection is `4474955`, `4483046`, `4468919`, `4479524`, `4481221` (875.020, 1193.180, 1214.487, 1226.213, 1236.904 seconds). Its measured long-form rows and both temperature policies are reported below. Earlier misses below remain visible and are not superseded by unmeasured rows.
 
@@ -398,41 +398,41 @@ Measured 2026-11-08 using the [structural harness](../bench/OneSpeech.Bench/READ
 - **arm64:** Apple M2, 8 logical CPUs, 8 GiB RAM, AdvSimd, macOS 27.0.1.
 - Both use .NET SDK 10.0.403, runtime 10.0.14, OneModel 1.2.0 and OneAudio 1.7.2; no GPU. The process CPU-count limit equals the row's thread count. Silero retains its production one-thread setting.
 
-Each filtered row ran in an exclusive `bench` queue job bounded to 20 minutes. Models were loaded and warmed on a **different** ten-second clip before timing. Load time is separate; download, conversion and verification are excluded. End-to-end is encoded audio to Transcript using retained model instances and the production recognition, deferred alignment, clustering and merge algorithms. This is **not** cold `Speech.Transcribe` latency: that helper releases sessions between stages, while this warm-throughput harness retains them and can use more memory.
+Each filtered row ran as its own process, bounded to 20 minutes, with nothing else scheduled on the machine. Models were loaded and warmed on a **different** ten-second clip before timing. Load time is separate; download, conversion and verification are excluded. End-to-end is encoded audio to Transcript using retained model instances and the production recognition, deferred alignment, clustering and merge algorithms. This is **not** cold `Speech.Transcribe` latency: that helper releases sessions between stages, while this warm-throughput harness retains them and can use more memory.
 
 Inputs are deterministic LibriSpeech test-clean concatenations of 60, 600 and 3600 seconds, without inserted silence; clustering uses the 1049.355-second AMI ES2004a Mix-Headset recording. These constructed inputs make no quality claim. `align` is omniASR-CTC forced alignment; `diarize` is Silero + CAM++ English clustering; `live` is Moonshine streaming-tiny with 100 ms chunks; `long` is the full file pipeline with Whisper tiny on 3600 seconds.
 
 The structural bar is end-to-end / summed graph wall time **≤1.15**. RTF is elapsed seconds / audio seconds: **≤1 means at least real time**. RSS is decimal GB, sampled every five seconds; “steady” discards the first 30 seconds but includes phase changes, so its range is not evidence of a constant-memory plateau. Short rows without steady samples fall back to the sampled peak. Live working B/chunk excludes graph-runtime allocations and immutable emitted payloads (500 measured chunks after 100 warm chunks); it is not total process allocation.
 
-| Machine | Row | Threads | Load s | E2E s | Graph s | Ratio | Peak / steady GB | RTF | B/chunk | Bench job |
-|---|---|---:|---:|---:|---:|---:|---|---:|---:|---|
-| x64 | turbo60 | 1 | 9.80 | 102.73 | 101.20 | 1.015 | 13.21 / 11.94–13.21 | 1.712 | — | 008051 |
-| x64 | turbo60 | 4 | 8.89 | 37.17 | 36.13 | 1.029 | 13.23 / 12.63–13.23 | 0.619 | — | 008053 |
-| x64 | turbo600 | 1 | 9.53 | 799.19 | 790.48 | 1.011 | 13.60 / 11.86–13.60 | 1.332 | — | 008054 |
-| x64 | turbo600 | 4 | 9.13 | 313.43 | 305.18 | 1.027 | 13.54 / 11.90–13.54 | 0.522 | — | 008061 |
-| x64 | small | 1 | 7.10 | 44.06 | 42.67 | 1.032 | 9.86 / 9.12–9.86 | 0.734 | — | 008029 |
-| x64 | small | 4 | 6.35 | 21.63 | 20.77 | 1.041 | 9.78 / 9.78–9.78 | 0.361 | — | 008040 |
-| x64 | align | 1 | 1.88 | 34.27 | 33.99 | 1.008 | 5.02 / 4.78–4.78 | 0.571 | — | 008042 |
-| x64 | align | 4 | 1.81 | 9.99 | 9.72 | 1.027 | 5.04 / 5.04–5.04 | 0.166 | — | 008044 |
-| x64 | diarize | 1 | 0.14 | 70.78 | 68.76 | 1.029 | 0.47 / 0.46–0.47 | 0.067 | — | 008045 |
-| x64 | diarize | 4 | 0.14 | 46.77 | 44.76 | 1.045 | 0.47 / 0.47–0.47 | 0.045 | — | 008048 |
-| x64 | live | 1 | 0.62 | 21.25 | 21.14 | 1.005 | 0.74 / 0.74–0.74 | 0.354 | 0 | 008050 |
-| x64 | long | 8 | 5.43 | 627.14 | 579.96 | 1.081 | 9.95 / 7.94–9.95 | 0.174 | — | 008063 |
-| x64 (1.1 run) | qwen 1.7B / 60 s | 1 | 15.48 | 100.80 | 100.12 | 1.007 | 18.30 / — | 1.680 | — | 012070 |
-| x64 (1.1 run) | qwen 1.7B / 60 s | 4 | 14.72 | 61.23 | 60.59 | 1.011 | 18.31 / — | 1.020 | — | 012070 |
-| x64 (1.1 run) | eres2netv2 clustering (information) | 1 | 0.20 | 347.92 | 345.93 | 1.006 | 0.79 / — | 0.332 | — | 012073 |
-| x64 (1.1 run) | eres2netv2 clustering (information) | 4 | 0.18 | 115.19 | 113.23 | 1.017 | 0.79 / — | 0.110 | — | 012073 |
-| x64 (1.1 run) | nemotron live, 320 ms chunks (information, tier 2) | 1 | 4.07 | 35.37 | not hooked | — | 5.21 / — | 0.589 | 0 on 361 non-emitting chunks; see below | 012085 |
-| arm64 | small | 1 | 33.94 | 84.13 | 82.43 | 1.021 | 2.77 / 1.32–2.77 | 1.402 | — | 002027 |
-| arm64 | small | 4 | 31.39 | 38.48 | 37.38 | 1.029 | 2.43 / 1.86–1.86 | 0.641 | — | 002029 |
-| arm64 | align | 1 | 1.00 | 54.76 | 54.58 | 1.003 | 3.70 / 2.78–3.29 | 0.913 | — | 002030 |
-| arm64 | align | 4 | 0.94 | 17.85 | 17.58 | 1.015 | 3.27 / 3.27–3.27 | 0.298 | — | 002031 |
-| arm64 | diarize | 1 | 0.10 | 91.42 | 88.66 | 1.031 | 0.46 / 0.44–0.46 | 0.087 | — | 002032 |
-| arm64 | diarize | 4 | 0.09 | 54.63 | 51.75 | 1.056 | 0.46 / 0.45–0.46 | 0.052 | — | 002033 |
-| arm64 | live | 1 | 0.39 | 29.29 | 29.17 | 1.004 | 0.76 / 0.75–0.76 | 0.488 | 0 | 002034 |
-| arm64 | long | 4 | 29.68 | 1144.50 | 1087.01 | 1.053 | 4.79 / 0.48–4.79 | 0.318 | — | 002035 |
+| Machine | Row | Threads | Load s | E2E s | Graph s | Ratio | Peak / steady GB | RTF | B/chunk |
+|---|---|---:|---:|---:|---:|---:|---|---:|---:|
+| x64 | turbo60 | 1 | 9.80 | 102.73 | 101.20 | 1.015 | 13.21 / 11.94–13.21 | 1.712 | — |
+| x64 | turbo60 | 4 | 8.89 | 37.17 | 36.13 | 1.029 | 13.23 / 12.63–13.23 | 0.619 | — |
+| x64 | turbo600 | 1 | 9.53 | 799.19 | 790.48 | 1.011 | 13.60 / 11.86–13.60 | 1.332 | — |
+| x64 | turbo600 | 4 | 9.13 | 313.43 | 305.18 | 1.027 | 13.54 / 11.90–13.54 | 0.522 | — |
+| x64 | small | 1 | 7.10 | 44.06 | 42.67 | 1.032 | 9.86 / 9.12–9.86 | 0.734 | — |
+| x64 | small | 4 | 6.35 | 21.63 | 20.77 | 1.041 | 9.78 / 9.78–9.78 | 0.361 | — |
+| x64 | align | 1 | 1.88 | 34.27 | 33.99 | 1.008 | 5.02 / 4.78–4.78 | 0.571 | — |
+| x64 | align | 4 | 1.81 | 9.99 | 9.72 | 1.027 | 5.04 / 5.04–5.04 | 0.166 | — |
+| x64 | diarize | 1 | 0.14 | 70.78 | 68.76 | 1.029 | 0.47 / 0.46–0.47 | 0.067 | — |
+| x64 | diarize | 4 | 0.14 | 46.77 | 44.76 | 1.045 | 0.47 / 0.47–0.47 | 0.045 | — |
+| x64 | live | 1 | 0.62 | 21.25 | 21.14 | 1.005 | 0.74 / 0.74–0.74 | 0.354 | 0 |
+| x64 | long | 8 | 5.43 | 627.14 | 579.96 | 1.081 | 9.95 / 7.94–9.95 | 0.174 | — |
+| x64 (1.1 run) | qwen 1.7B / 60 s | 1 | 15.48 | 100.80 | 100.12 | 1.007 | 18.30 / — | 1.680 | — |
+| x64 (1.1 run) | qwen 1.7B / 60 s | 4 | 14.72 | 61.23 | 60.59 | 1.011 | 18.31 / — | 1.020 | — |
+| x64 (1.1 run) | eres2netv2 clustering (information) | 1 | 0.20 | 347.92 | 345.93 | 1.006 | 0.79 / — | 0.332 | — |
+| x64 (1.1 run) | eres2netv2 clustering (information) | 4 | 0.18 | 115.19 | 113.23 | 1.017 | 0.79 / — | 0.110 | — |
+| x64 (1.1 run) | nemotron live, 320 ms chunks (information, tier 2) | 1 | 4.07 | 35.37 | not hooked | — | 5.21 / — | 0.589 | 0 on 361 non-emitting chunks; see below |
+| arm64 | small | 1 | 33.94 | 84.13 | 82.43 | 1.021 | 2.77 / 1.32–2.77 | 1.402 | — |
+| arm64 | small | 4 | 31.39 | 38.48 | 37.38 | 1.029 | 2.43 / 1.86–1.86 | 0.641 | — |
+| arm64 | align | 1 | 1.00 | 54.76 | 54.58 | 1.003 | 3.70 / 2.78–3.29 | 0.913 | — |
+| arm64 | align | 4 | 0.94 | 17.85 | 17.58 | 1.015 | 3.27 / 3.27–3.27 | 0.298 | — |
+| arm64 | diarize | 1 | 0.10 | 91.42 | 88.66 | 1.031 | 0.46 / 0.44–0.46 | 0.087 | — |
+| arm64 | diarize | 4 | 0.09 | 54.63 | 51.75 | 1.056 | 0.46 / 0.45–0.46 | 0.052 | — |
+| arm64 | live | 1 | 0.39 | 29.29 | 29.17 | 1.004 | 0.76 / 0.75–0.76 | 0.488 | 0 |
+| arm64 | long | 4 | 29.68 | 1144.50 | 1087.01 | 1.053 | 4.79 / 0.48–4.79 | 0.318 | — |
 
-The load-average table below reports the one-minute component before / during / after each timed call. The during interval includes the workload itself. Queue startup CPU snapshots showed no other CPU-bound user workload; desktop and OS services remained active. Large initial load averages can reflect decaying earlier activity, not concurrent CPU utilization. Full 1/5/15-minute samples and queue logs were retained with the measurement records.
+The load-average table below reports the one-minute component before / during / after each timed call. The during interval includes the workload itself. CPU snapshots taken when each run started showed no other CPU-bound user workload; desktop and OS services remained active. Large initial load averages can reflect decaying earlier activity, not concurrent CPU utilization. Full 1/5/15-minute samples and run logs were retained with the measurement records.
 
 | Machine | Row / threads | Load before | During min–max | Load after |
 |---|---|---:|---|---:|
@@ -461,7 +461,7 @@ The load-average table below reports the one-minute component before / during / 
 
 **Working-set qualification:** the one-hour run is not literally flat on x64. After discarding the first minute of each phase, recognition's first/last fifth means are 8.001/8.013 GB and diarization's are 9.356/9.376 GB, but alignment rises from 8.837 to 9.772 GB (+10.6%, fitted slope +6.47 MB/s). The whole-run first/last fifth means are 8.003/9.365 GB. This row therefore does **not** establish a strict flat-RSS bar; it also cannot distinguish bounded buffer-pool residency from input-length growth. On arm64, the corresponding recognition means are 0.841/0.865 GB, alignment 4.352/2.026 GB, and diarization 0.610/0.525 GB. No tuning or forced collection was used to alter these rows. These observations should not be turned into a universal constant-memory guarantee.
 
-**1.1 rows (x64 only, 2026-11-11, one repetition, indicative-method harness, `--class bench`):** the table rows marked "1.1 run" come from the same harness on the same machine (Ryzen 9 7950X3D, AVX2/AVX512F/FMA, .NET SDK 10.0.403, runtime 10.0.14, OneModel 1.2.0, OneAudio 1.7.2, no GPU). Each started with the machine idle (the queue waited for CPU to settle; the one-minute load average still showed the tail of earlier work, 9.05 and 2.38 before the one- and four-thread Qwen runs, 4.12/1.35 before the ERes2NetV2 runs, 5.53 before Nemotron, falling to 2.4–3.4 after). No arm64 rows were measured for these.
+**1.1 rows (x64 only, 2026-11-11, one repetition, indicative-method harness, machine reserved for the run):** the table rows marked "1.1 run" come from the same harness on the same machine (Ryzen 9 7950X3D, AVX2/AVX512F/FMA, .NET SDK 10.0.403, runtime 10.0.14, OneModel 1.2.0, OneAudio 1.7.2, no GPU). Each started with the machine idle (each run waited for CPU to settle before starting; the one-minute load average still showed the tail of earlier work, 9.05 and 2.38 before the one- and four-thread Qwen runs, 4.12/1.35 before the ERes2NetV2 runs, 5.53 before Nemotron, falling to 2.4–3.4 after). No arm64 rows were measured for these.
 
 - **Qwen3-ASR 1.7B** (revision `7278e1e7`, the 60-second row with VAD, Qwen3-ForcedAligner timing and CAM++ diarization, as for the other file rows): ratio 1.007 at one thread and 1.011 at four, both within the 1.15 bar. It runs at RTF 1.68 on one thread and 1.02 on four, so it is not real-time on one core and only just reaches 1× on four. Peak RSS is 18.3 GB. This is a structural ratio only; it makes no change to the default-model choice.
 - **ERes2NetV2 (information):** the same clustering row as `diarize`, with the ERes2NetV2 embedder in place of CAM++, on the 1049.355-second recording: ratio 1.006 (1 thread) and 1.017 (4 threads). The input is English and the model is a Chinese-trained checkpoint, so this is a speed row only. The row exposed a defect that is now fixed: the clustering diarizer's default minimum segment (100 ms) is below ERes2NetV2's 200 ms input floor, so it threw on the first short segment. The row was measured with the minimum set to 0.2 s in the harness; the diarizer now uses the larger of its own minimum and the embedder's floor, which gives the same segments, and the harness override has been removed. The row was not re-run and stays as measured.

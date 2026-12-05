@@ -18,7 +18,7 @@ for split in test-clean test-other; do
   for method in ctc dtw; do
     total=200; [[ $split == test-other ]] && total=100
     for ((begin=0; begin<total; begin+=25)); do
-      wq run --class heavy --max 30m --cores 4 --label "onespeech timing $method $split $begin" -- \
+      timeout 30m \
         dotnet "$ONESPEECH_ARTIFACTS/bin/OneSpeech.TimingFloor/debug/OneSpeech.TimingFloor.dll" native "$method" "$state/$split" "$models" "$begin" 25
     done
   done

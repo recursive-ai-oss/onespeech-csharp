@@ -1,6 +1,6 @@
 # OneSpeech
 
-**Speech recognition for .NET with no native runtime: transcripts with word timings and speaker labels, live captions, and speaker recognition, from Whisper, Qwen3-ASR, Moonshine and other open models running in pure managed code.** Accuracy matches the models' reference implementations; there is no whisper.cpp, ONNX Runtime or Python to ship, so it runs anywhere .NET 10 does, NativeAOT included, and your audio never leaves the machine. (OneSpeech is unaffiliated with other products or companies named OneSpeech.)
+**Speech recognition for .NET with no native runtime: transcripts with word timings and speaker labels, live captions, and speaker recognition, from Whisper, Qwen3-ASR, Moonshine and other open models running in pure managed code.** Accuracy matches the models' reference implementations; there is no whisper.cpp, ONNX Runtime or Python to ship, so it runs anywhere .NET 10 does, NativeAOT included, and your audio never leaves the machine.
 
 [![NuGet](https://img.shields.io/nuget/v/RecursiveAI.OneSpeech.svg)](https://www.nuget.org/packages/RecursiveAI.OneSpeech)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](#license)
@@ -23,15 +23,16 @@ Word error rate on the full LibriSpeech test sets (lower is better), the same au
 | Whisper large-v3-turbo (the default) | 2.27% | 4.28% | openai-whisper | 2.29% | 4.33% |
 | Whisper large-v3-turbo, int8 | 2.29% | 4.48% | faster-whisper, int8 | 2.36% | 4.50% |
 | Whisper small | 3.65% | 7.85% | openai-whisper | 3.67% | 7.92% |
+| Qwen3-ASR 1.7B | 1.86% | 3.66% | qwen-asr | 1.85% | 3.66% |
 | Moonshine streaming-tiny | 4.81% | 12.62% | Hugging Face Transformers | 4.81% | 12.62% |
 
-Every difference is within statistical noise. Speaker embeddings match too: CAM++ and ECAPA-TDNN give the same equal error rates as ModelScope and SpeechBrain. On one core of a Ryzen 9 7950X3D the live model runs at about three times real time; Whisper large-v3-turbo transcribes at 1.6 to 1.9 times real time on four cores. [Every measurement, with confidence intervals and the known gaps →](docs/results.md)
+Every difference is within statistical noise. The speaker-recognition models (CAM++ and ECAPA-TDNN) give the same error rates as their reference implementations too. On one core of a Ryzen 9 7950X3D the live model runs at about three times real time; Whisper large-v3-turbo transcribes at 1.6 to 1.9 times real time on four cores. [Every measurement, with confidence intervals and the known gaps →](docs/results.md)
 
 ## Why OneSpeech
 
 - **Nothing native to ship.** Whisper.net wraps whisper.cpp and sherpa-onnx wraps ONNX Runtime, each with native binaries per platform; cloud services send your audio away. OneSpeech is managed code on [OneModel](https://github.com/recursive-ai-oss/onemodel-csharp) and [OneAudio](https://github.com/recursive-ai-oss/oneaudio-csharp).
-- **A whole transcript, not just text.** `Transcribe` handles long files, voice activity, word timing, speaker diarization and language tags in one call. A word whose timing failed is null, never invented.
-- **Live captions.** `Speech.Listen` turns a stream of audio into partial and final text, endpoints and speaker turns on one clock.
+- **A whole transcript, not just text.** `Transcribe` handles long files, skips silence, times every word, labels who spoke when and tags the language, in one call. A word whose timing failed is null, never invented.
+- **Live captions.** `Speech.Listen` turns a stream of audio into text as it is spoken: partial text that updates, final text, the ends of utterances and speaker changes, on one clock.
 - **Speaker recognition.** Enroll, identify and verify voices with calibrated thresholds; enrollments stay in process memory.
 - **Models you can audit.** Each model is pinned to a publisher revision and checked by SHA-256, with its licence in `ModelInfo`. Defaults are under permissive licences (MIT, Apache-2.0, BSD); models under other terms load only when you name them.
 
@@ -55,4 +56,4 @@ Models download into a per-user cache on first use, and the default pipeline nee
 
 ## License
 
-Licensed under either of [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option. Copyright (c) Recursive AI, LLC. Model weights keep their publishers' licences; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Licensed under either of [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option. Copyright (c) Recursive AI, LLC. Model weights keep their publishers' licences; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). OneSpeech is unaffiliated with other products or companies named OneSpeech.

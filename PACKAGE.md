@@ -15,7 +15,7 @@ foreach (Turn turn in transcript.Turns)
 File.WriteAllText("meeting.json", transcript.ToJson());        // every word with its time, speaker and language
 ```
 
-- **A whole transcript:** long files, voice activity, word timing, speaker diarization and language tags in one call.
+- **A whole transcript:** long files, silence skipped, every word timed, who spoke when and the language, in one call.
 - **Live captions:** `Speech.Listen` turns streamed audio into partial and final text, endpoints and speaker turns.
 - **Speaker recognition:** enroll, identify and verify voices. Speaker embeddings are biometric data: get consent first.
 - **Models you can audit:** pinned publisher revisions checked by SHA-256, with licences in `ModelInfo`.

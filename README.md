@@ -1,117 +1,58 @@
-# Speech recognition for .NET
+# OneSpeech
 
-OneSpeech transcribes audio, times words, labels speakers and supports live sessions in managed .NET 10. Open-weight models run on OneModel; OneAudio decodes and resamples audio. No native inference runtime is required.
+**Speech recognition for .NET with no native runtime: transcripts with word timings and speaker labels, live captions, and speaker recognition, from Whisper, Qwen3-ASR, Moonshine and other open models running in pure managed code.** Accuracy matches the models' reference implementations; there is no whisper.cpp, ONNX Runtime or Python to ship, so it runs anywhere .NET 10 does, NativeAOT included, and your audio never leaves the machine. (OneSpeech is unaffiliated with other products or companies named OneSpeech.)
 
-OneSpeech is unaffiliated with other products or companies named OneSpeech.
-
-See [measured results and limitations](docs/results.md) before choosing a model. Licensed under [MIT](LICENSE-MIT) OR [Apache-2.0](LICENSE-APACHE).
-
-## Transcribe, stream and align
+[![NuGet](https://img.shields.io/nuget/v/RecursiveAI.OneSpeech.svg)](https://www.nuget.org/packages/RecursiveAI.OneSpeech)
+[![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](#license)
 
 ```csharp
 using OneSpeech;
 
-Transcript transcript = Speech.Transcribe("meeting.m4a", language: "en");
-Console.WriteLine(transcript.Text);
-File.WriteAllText("meeting.json", transcript.ToJson());
-
-await foreach (Segment segment in Speech.TranscribeStream("lecture.wav"))
-    Console.WriteLine(segment.Text);
-
-Transcript aligned = Speech.Align("short.wav", "The words that were spoken.", language: "en");
+Transcript transcript = Speech.Transcribe("meeting.m4a");     // models download once, on first use
+foreach (Turn turn in transcript.Turns)
+    Console.WriteLine($"{turn.Start:mm\\:ss} {turn.Speaker.Id}: {turn.Text}");   // 00:00 speaker-1: ...
+File.WriteAllText("meeting.json", transcript.ToJson());        // every word with its time, speaker and language
 ```
 
-`Transcribe` returns a timed, diarized, language-tagged `Transcript`: inspect `Words`, `Segments`, `Turns` and `Models`. Failed word timing is **null**, never invented. A speaker label is anonymous and local to the document, not a person's identity. `TranscribeStream` yields final segments in bounded chunks; it does **not** perform whole-file speaker assignment. Standalone `Align` accepts at most 60 seconds. All verbs take an optional final `cancellationToken`; path and encoded-stream I/O have `*Async` forms. CPU inference remains synchronous within those calls. Language tags are case-insensitive: `en-US`, `EN`, `eng` and `English` resolve to `en`; unsupported hints throw `CapabilityNotSupportedException`.
+## Same accuracy as the reference implementations
 
-`Speech.Listen` consumes caller-supplied mono 16 kHz PCM as an `IAsyncEnumerable<AudioBuffer>`. It emits replacing partials, immutable finals, endpoints and speaker turns on one audio clock. It does not capture a microphone. See [live sessions](docs/live-sessions.md).
+Word error rate on the full LibriSpeech test sets (lower is better), the same audio scored the same way on both sides:
 
-For speaker recognition, use `Speech.Enroll("alice", "enrollment.wav")`, `Speech.Identify("query.wav")` and `Speech.Verify("first.wav", "second.wav")`; encoded streams have `*Async` twins. Enrollments live only in process memory: `Speech.ClearSpeakers()` removes them and releases speaker models. File transcription adds matching enrolled names to speaker labels without changing their document-local IDs; unknown clusters keep anonymous labels. Obtain consent and check local biometric law before using these verbs. See [speaker recognition](docs/speaker-recognition.md) for calibrated thresholds, limitations and the low-level registry.
+| Model | test-clean | test-other | Reference implementation | test-clean | test-other |
+|---|---:|---:|---|---:|---:|
+| Whisper large-v3-turbo (the default) | 2.27% | 4.28% | openai-whisper | 2.29% | 4.33% |
+| Whisper large-v3-turbo, int8 | 2.29% | 4.48% | faster-whisper, int8 | 2.36% | 4.50% |
+| Whisper small | 3.65% | 7.85% | openai-whisper | 3.67% | 7.92% |
+| Moonshine streaming-tiny | 4.81% | 12.62% | Hugging Face Transformers | 4.81% | 12.62% |
 
-### Overlapping speech
+Every difference is within statistical noise. Speaker embeddings match too: CAM++ and ECAPA-TDNN give the same equal error rates as ModelScope and SpeechBrain. On one core of a Ryzen 9 7950X3D the live model runs at about three times real time; Whisper large-v3-turbo transcribes at 1.6 to 1.9 times real time on four cores. [Every measurement, with confidence intervals and the known gaps →](docs/results.md)
 
-**The default clustering diarizer does not detect overlapping speech.** For an overlap-aware upgrade (up to eight speakers), load the named tier-2 diarizer in one call: `await NemotronDiarizer.LoadAsync()`, then pass it to your transcription pipeline. This does not separate simultaneous voices. See the [complete replacement example](docs/diarization.md#voice-clustering-and-overlap-limitation) and [Nemotron guide](docs/nemotron-diarization.md). It is never downloaded as a default.
+## Why OneSpeech
 
-## First-use downloads and offline preparation
+- **Nothing native to ship.** Whisper.net wraps whisper.cpp and sherpa-onnx wraps ONNX Runtime, each with native binaries per platform; cloud services send your audio away. OneSpeech is managed code on [OneModel](https://github.com/recursive-ai-oss/onemodel-csharp) and [OneAudio](https://github.com/recursive-ai-oss/oneaudio-csharp).
+- **A whole transcript, not just text.** `Transcribe` handles long files, voice activity, word timing, speaker diarization and language tags in one call. A word whose timing failed is null, never invented.
+- **Live captions.** `Speech.Listen` turns a stream of audio into partial and final text, endpoints and speaker turns on one clock.
+- **Speaker recognition.** Enroll, identify and verify voices with calibrated thresholds; enrollments stay in process memory.
+- **Models you can audit.** Each model is pinned to a publisher revision and checked by SHA-256, with its licence in `ModelInfo`. Defaults are under permissive licences (MIT, Apache-2.0, BSD); models under other terms load only when you name them.
 
-The `model` argument selects a role, **not the entire pipeline**. Transcription also needs a speaker embedder and, without native timings, companion aligners. Even Whisper tiny can require several GB on first use. Silero VAD is embedded. See the [per-verb download table](docs/model-downloads.md) for exact IDs, sizes and conditional dependencies.
+## Install
 
-`await Speech.PrefetchAsync(language: "en", model: "openai/whisper-tiny");` prepares the complete companion set, including timing fallbacks, without running inference. For live use, pass `model: "moonshine-ai/moonshine-streaming-tiny"`. Every downloadable family exposes `Load(ResolvedModel, …)` and `LoadAsync(store, model, …)`; [composition examples](docs/loading.md) use documented role types.
-
-## Contextual biasing
-
-Biasing is a low-level request; `Speech.*` stays unchanged. A loaded recognizer
-returns a borrowed wrapper with its own immutable phrase list:
-
-```csharp
-using var model = OneSpeech.Whisper.WhisperRecognizer.Load(modelDirectory);
-SpeechRecognizer biased = model.WithPhrases([new Phrase("Acme Photonics"), new Phrase("Marisol")]);
-Transcript result = biased.Transcribe(audio, "en", cancellationToken);
-// The same biased recognizer can be passed to VadTranscriptionPipeline.
+```
+dotnet add package RecursiveAI.OneSpeech
+dotnet add package RecursiveAI.OneSpeech.Media    # optional: video and other containers in, SRT/WebVTT/ASS/TTML out
+dotnet tool install -g RecursiveAI.OneSpeech.Cli  # optional: the onespeech command-line tool
 ```
 
-Keep the owning model alive until the wrappers and their sessions are finished.
-Wrappers do not own or dispose it; the model's concurrency limits still apply.
-Calling `WithPhrases` again replaces the list; an empty list returns the original
-unbiased recognizer. The original recognizer is never modified.
+Models download into a per-user cache on first use, and the default pipeline needs several GB; `Speech.PrefetchAsync` fetches them ahead of time and model packages bundle them for offline apps ([downloads](docs/model-downloads.md)). Speaker embeddings are biometric data: get consent before enrolling or identifying anyone ([privacy](docs/guide.md#privacy-and-consent)).
 
-Whisper conditions each window with ordinary prompt tokens. Qwen3-ASR appends
-phrases to its existing system context. These prompt methods refuse explicit
-numeric weights rather than pretending to apply a score bonus. Parakeet TDT
-and Nemotron 3.5 ASR (offline, streaming and live) use token-level shallow fusion; `new Phrase("Acme", 0.5)` supplies a natural-log
-bonus per token (null defaults to 1). Custom CTC/transducer graphs use the same
-fusion after the caller supplies `TokenVocabulary.WithPhraseEncoder` for their
-exact tokenizer. CTC biasing uses prefix beam search, even if the unbiased
-recognizer is greedy. Moonshine does not support biasing: a nonempty request
-throws `CapabilityNotSupportedException`, as declared by `Capabilities.Biasing`.
+## Where to go
 
-Biasing is not a spelling replacement or a guarantee that a term will be spoken.
-It can introduce false alarms. Whisper prompt conditioning in particular can
-substantially increase overall errors and repeat absent terms even when recall
-of requested terms improves; it is not a safe default. Check both phrase recall and overall WER, with
-absent-phrase controls, on your audio. See [contextual scoring and bounds](docs/contextual-biasing.md)
-for prompt budgets, weights, decoder semantics and the repeatable evaluation.
+- **Using it:** [the guide](docs/guide.md) (transcribing, streaming, alignment, live sessions, speaker recognition, overlapping speech, biasing, packages and the models behind each role), then [long files](docs/long-files.md), [word timing](docs/word-timing.md), [diarization](docs/diarization.md), [live sessions](docs/live-sessions.md), [speaker recognition](docs/speaker-recognition.md), [biasing](docs/biasing.md), [custom models](docs/custom-models.md), [model cache](docs/models.md), [transcript JSON](docs/transcript-json.md), [containers and captions](docs/media.md), [the CLI](docs/cli-and-model-packages.md).
+- **Coming from another library:** [Whisper.net](docs/migration/whisper-net.md), [sherpa-onnx](docs/migration/sherpa-onnx.md), [Azure Speech SDK](docs/migration/azure-speech.md), [WhisperX](docs/migration/whisperx.md).
+- **Evidence:** [measured results and limits](docs/results.md).
+- **What changed:** [CHANGELOG.md](CHANGELOG.md).
+- **Building from source:** [docs/building.md](docs/building.md).
 
-## Packages
+## License
 
-| Package | Purpose |
-|---|---|
-| `RecursiveAI.OneSpeech` | Recognition, alignment, diarization, speakers, live sessions, algorithms and JSON |
-| `RecursiveAI.OneSpeech.Media` | Container input, SRT/VTT/ASS/TTML and caption muxing using OneMedia |
-| `RecursiveAI.OneSpeech.Models.CamPlusEnglish` | Optional offline-at-restore CAM++ English weights |
-| `RecursiveAI.OneSpeech.Models.MoonshineTiny`, `.MoonshineBase`, `.MoonshineStreamingTiny` | Optional offline-at-restore Moonshine weights |
-| `RecursiveAI.OneSpeech.Cli` | The `onespeech` dotnet tool |
-
-Models that no referenced package supplies are downloaded on first use; CPU runtime graphs are built and verified in the per-user cache. An offline model package covers only that model, not every role used by `Transcribe`. See [cache, pre-fetch and offline use](docs/models.md) and [CLI and model packages](docs/cli-and-model-packages.md).
-
-## Models by role
-
-| Role | Models | Tier / licence | Selection |
-|---|---|---|---|
-| File recognition | Whisper tiny/base/small/large-v3; large-v3-turbo | 1 / Apache-2.0; turbo MIT | **turbo default** |
-| File recognition | Qwen3-ASR 0.6B / 1.7B | 1 / Apache-2.0 | By name; 1.7B accuracy option |
-| Live / edge recognition | Moonshine English tiny/base and streaming tiny/small/medium | 1 / MIT | **streaming-tiny live default** |
-| Recognition | Parakeet-TDT-0.6B-v3 | 2 / CC-BY-4.0 | By name only |
-| Timing | Qwen3-ForcedAligner-0.6B; omniASR-CTC-300M | 1 / Apache-2.0 | Timing policy; see [word timing](docs/word-timing.md) |
-| Voice activity | Silero VAD 6.2.3 | 1 / MIT | Embedded |
-| Diarization | Silero + CAM++ + spectral/AHC clustering | 1 / MIT + Apache-2.0 | Default; no overlap detection |
-| Diarization | Nemotron 3 Diarization | 2 / OpenMDW-1.1 | Explicit overlap-aware upgrade |
-| Segmentation | pyannote segmentation-3.0 / community-1 | 2 / MIT gated / CC-BY-4.0 gated | Local segmentation-3.0 + our overlap-aware clustering; `CommunityDiarizer` runs the full community-1 pipeline from a local snapshot |
-| Speaker embeddings | CAM++ English/Chinese; ECAPA-TDNN; ERes2NetV2 Chinese | 1 / Apache-2.0 | CAM++ English default; Chinese for Chinese speech |
-
-Tier 1 is ungated MIT/Apache-2.0/BSD and may be redistributed and selected by default. Tier 2 loads only from pinned publisher files, never from our mirror or model packages, never by default. Local conversion stays in your cache. Licence, revision, file digests and attribution travel in `ModelInfo`. Only the listed licence-cleared Moonshine checkpoints are supported; Community License checkpoints are excluded. See [gated models](docs/tier-2-models.md) and [third-party notices](THIRD-PARTY-NOTICES.md).
-
-## Privacy and consent
-
-Speaker embeddings are biometric data. Obtain informed consent, limit retention and access, and check applicable law, including **Illinois BIPA** and **GDPR Article 9**, before enrollment, identification or verification. The library does not persist embeddings; applications remain responsible for audio, transcripts, logs and any copies they retain. This is not legal advice.
-
-## Guides
-
-- [Long files](docs/long-files.md), [live events](docs/live-sessions.md), [word timing](docs/word-timing.md)
-- [Diarization](docs/diarization.md), [speaker recognition](docs/speaker-recognition.md), [biasing](docs/biasing.md)
-- [Custom CTC/transducer graphs](docs/custom-models.md), [model cache](docs/models.md), [tier-2 access](docs/tier-2-models.md)
-- [Transcript JSON schema v1](docs/transcript-json.md), [containers and captions](docs/media.md), [CLI](docs/cli-and-model-packages.md)
-- Migration: [Whisper.net](docs/migration/whisper-net.md), [sherpa-onnx .NET](docs/migration/sherpa-onnx.md), [Azure Speech SDK](docs/migration/azure-speech.md), [WhisperX concepts](docs/migration/whisperx.md)
-
-## Build and sample checks
-
-Set `ONESPEECH_ARTIFACTS` to a directory outside the checkout. Run `dotnet restore`, then `dotnet build --no-restore`. Run `dotnet run --project tests/DocsSamples --no-build -- .` to exercise the no-download document examples and check local documentation links. Model-backed examples are compile-checked without downloading weights; run them with your own consented audio and fetched models.
+Licensed under either of [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option. Copyright (c) Recursive AI, LLC. Model weights keep their publishers' licences; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

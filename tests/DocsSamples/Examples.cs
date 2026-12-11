@@ -7,6 +7,16 @@ using OneSpeech.Qwen3;
 internal static class Examples
 {
     // README.md snippet 1
+    internal static void ExampleReadme()
+    {
+
+Transcript transcript = Speech.Transcribe("meeting.m4a");     // models download once, on first use
+foreach (Turn turn in transcript.Turns)
+    Console.WriteLine($"{turn.Start:mm\\:ss} {turn.Speaker.Id}: {turn.Text}");   // 00:00 speaker-1: ...
+File.WriteAllText("meeting.json", transcript.ToJson());        // every word with its time, speaker and language
+    }
+
+    // docs/guide.md snippet 1
     internal static async Task Example1()
     {
 

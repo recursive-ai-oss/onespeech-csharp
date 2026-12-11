@@ -31,7 +31,7 @@
     <PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>
     <PackageReadmeFile>PACKAGE.md</PackageReadmeFile>
     <PackageIcon>icon.png</PackageIcon>
-    <Description>Speech recognition for .NET. Managed transcription, timing and speaker recognition. Unaffiliated with other products or companies named OneSpeech.</Description>
+    <Description>Speech recognition for .NET with no native runtime: transcripts with word timings and speaker labels, live captions and speaker recognition from Whisper, Qwen3-ASR, Moonshine and other open models, in pure managed code. Unaffiliated with other products or companies named OneSpeech.</Description>
     <PackageTags>speech recognition;transcription;ASR;speech-to-text;diarization;speaker recognition;forced alignment;word timestamps;VAD;whisper;qwen3-asr;parakeet;moonshine;silero</PackageTags>
     <RepositoryUrl>https://github.com/recursive-ai-oss/onespeech-csharp</RepositoryUrl>
     <RepositoryType>git</RepositoryType>

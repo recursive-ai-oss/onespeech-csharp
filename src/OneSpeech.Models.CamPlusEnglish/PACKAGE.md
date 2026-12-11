@@ -8,7 +8,7 @@ OneSpeech verifies all bytes against its catalog, then converts into the per-use
 cache on first use. No network is needed for this model. Other pipeline roles
 (aligner, diarizer, recognizer) need their own cached files or packages.
 
-The package contains upstream weights, not a model trained or fine-tuned by us.
+The package contains upstream weights, not a model trained or fine-tuned by Recursive AI.
 CAM++ English: ModelScope iic/speech_campplus_sv_en_voxceleb_16k,
 revision 032b8131a7ad812f87061955ca974c99060c5a03, Apache-2.0.
 CAM++ — Hui Wang, Siqi Zheng, Yafeng Chen, Luyao Cheng and Qian Chen.

@@ -8,7 +8,7 @@ OneSpeech verifies all bytes against its catalog, then converts into the per-use
 cache on first use. No network is needed for this model. Other pipeline roles
 (aligner, diarizer, recognizer) need their own cached files or packages.
 
-The package contains upstream weights, not a model trained or fine-tuned by us.
+The package contains upstream weights, not a model trained or fine-tuned by Recursive AI.
 Moonshine English weights: Useful Sensors, Inc. (dba Moonshine AI), MIT.
 Publisher-stated training data: tiny/base, 200,000 hours of internet audio and
 open datasets; streaming-tiny, roughly 300,000 hours including an additional

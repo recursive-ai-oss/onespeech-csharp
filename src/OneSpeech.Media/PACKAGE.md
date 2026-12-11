@@ -1,6 +1,6 @@
-# Speech recognition for .NET
+# OneSpeech.Media
 
-`RecursiveAI.OneSpeech.Media` adds container audio input, subtitles and caption muxing to OneSpeech on .NET 10. It uses OneMedia and OneMedia.Audio 1.0.2; core remains independent of them. OneSpeech is unaffiliated with other products or companies named OneSpeech.
+`RecursiveAI.OneSpeech.Media` lets [OneSpeech](https://www.nuget.org/packages/RecursiveAI.OneSpeech), speech recognition for .NET in pure managed code, transcribe video and other containers and write SRT, WebVTT, ASS and TTML subtitles or captioned MP4s. It uses OneMedia and OneMedia.Audio; the core package stays independent of them. OneSpeech is unaffiliated with other products or companies named OneSpeech.
 
 ```csharp
 using OneSpeech;

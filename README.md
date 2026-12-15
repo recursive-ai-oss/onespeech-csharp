@@ -1,5 +1,7 @@
 # OneSpeech
 
+[Website](https://recursiveai.org/onespeech/) · [Docs](https://recursiveai.org/onespeech/docs/) · [Cookbook](https://recursiveai.org/onespeech/cookbook/)
+
 **Speech recognition for .NET with no native runtime: transcripts with word timings and speaker labels, live captions, and speaker recognition, from Whisper, Qwen3-ASR, Moonshine and other open models running in pure managed code.** Accuracy matches the models' reference implementations; there is no whisper.cpp, ONNX Runtime or Python to ship, so it runs anywhere .NET 10 does, NativeAOT included, and your audio never leaves the machine.
 
 [![NuGet](https://img.shields.io/nuget/v/RecursiveAI.OneSpeech.svg)](https://www.nuget.org/packages/RecursiveAI.OneSpeech)
